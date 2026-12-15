@@ -11,6 +11,7 @@ LABEL org.opencontainers.image.title="php-svg-optimizer development environment"
 
 COPY --from=ghcr.io/php/pie:1-bin /pie /usr/bin/pie
 
+# hadolint ignore=DL3008,SC2086
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git unzip \
     && apt-get install -y --no-install-recommends $PHPIZE_DEPS \
