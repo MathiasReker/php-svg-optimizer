@@ -18,7 +18,7 @@ export COMPOSER_ROOT_VERSION=1.0.0
 version=$(git -C "$repository" describe --tags --exact-match 2> /dev/null || true)
 repository_options=''
 if [[ -z "$version" ]]; then
-    repository_options=",\"options\":{\"versions\":{\"mathiasreker/php-svg-optimizer\":\"${DEMO_VERSION:-10.0.0}\"}}"
+    repository_options=",\"options\":{\"versions\":{\"mathiasreker/php-svg-optimizer\":\"${DEMO_VERSION:-10.0.1}\"}}"
 fi
 
 cd "$demo_dir"

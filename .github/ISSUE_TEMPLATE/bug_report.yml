@@ -46,7 +46,7 @@ body:
     id: version
     attributes:
       label: Library version
-      placeholder: "10.0.0"
+      placeholder: "10.0.1"
     validations:
       required: true
   - type: input
