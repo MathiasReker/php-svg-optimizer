@@ -38,19 +38,45 @@ jobs:
           gh-code-scanning-compat: true
           max-allowed-issues: 2147483647
 
-      - name: Give every SARIF run its own category
+      - name: Drop style findings and give every SARIF run a stable category
         run: |
           python3 - <<'PYTHON'
+          import collections
           import json
           import os
+
+          STYLE_TOOLS = ("agentlinter", "phpcs", "phpmd", "remark-lint")
+          STYLE_RULES = {f"markdownlint_{rule}" for rule in ("MD013", "MD014", "MD024", "MD033", "MD041", "MD060")}
+
+
+          def tool_name(run):
+              return run.get("tool", {}).get("driver", {}).get("name", "tool")
+
+
+          def findings(run):
+              if tool_name(run).lower().startswith(STYLE_TOOLS):
+                  return []
+
+              return [result for result in run.get("results") or [] if result.get("ruleId") not in STYLE_RULES]
+
 
           try:
               with open("results.sarif", encoding="utf-8") as file:
                   sarif = json.load(file)
 
-              for index, run in enumerate(sarif.get("runs", [])):
-                  name = run.get("tool", {}).get("driver", {}).get("name", "tool")
-                  run["automationDetails"] = {"id": f"codacy/{name}-{index}/"}
+              runs = sarif.get("runs", [])
+
+              for run in runs:
+                  run["results"] = findings(run)
+
+              runs.sort(key=lambda run: (tool_name(run), -len(run["results"])))
+              seen = collections.Counter()
+
+              for run in runs:
+                  name = tool_name(run)
+                  run["automationDetails"] = {"id": f"codacy/{name}-{seen[name]}/"}
+                  seen[name] += 1
+                  print(f"{name}: {len(run['results'])} findings")
 
               with open("results.categorized.sarif", "w", encoding="utf-8") as file:
                   json.dump(sarif, file)
