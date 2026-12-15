@@ -43,12 +43,6 @@ jobs:
           extensions: mbstring
           coverage: ${{ (matrix.php-versions == '8.3' && matrix.operating-system == 'ubuntu-latest') && 'xdebug' || 'none' }}
 
-      - name: Show the PHP version
-        run: php -v
-
-      - name: Update Composer
-        run: composer self-update
-
       - name: Find the Composer cache directory
         id: composer-cache
         run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
@@ -61,18 +55,13 @@ jobs:
           restore-keys: composer-${{ runner.os }}-${{ matrix.php-versions }}-
 
       - name: Install dependencies
-        run: |
-          if [[ "${{ matrix.php-versions }}" == "8.6" ]]; then
-            composer install --optimize-autoloader --ignore-platform-req=php+
-          else
-            composer install --optimize-autoloader
-          fi
+        run: composer install --optimize-autoloader
 
       - name: Check composer.json is valid
+        if: matrix.php-versions == '8.3' && matrix.operating-system == 'ubuntu-latest'
         run: composer check:composer-validate
 
       - name: Check platform requirements
-        if: matrix.php-versions != '8.6'
         run: composer check:platform
 
       - name: Check PSR-4 autoloading
@@ -101,7 +90,9 @@ jobs:
         run: composer check:rector
 
       - name: Audit dependencies
+        if: matrix.php-versions == '8.3' && matrix.operating-system == 'ubuntu-latest'
         run: composer check:audit
 
       - name: Check composer.json is normalized
+        if: matrix.php-versions == '8.3' && matrix.operating-system == 'ubuntu-latest'
         run: composer check:composer-normalize
