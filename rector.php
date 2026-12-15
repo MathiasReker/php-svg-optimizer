@@ -10,11 +10,8 @@
 declare(strict_types=1);
 
 use Rector\Config\RectorConfig;
-use Rector\Naming\Rector\Foreach_\RenameForeachValueVariableToMatchMethodCallReturnTypeRector;
 use Rector\PHPUnit\AnnotationsToAttributes\Rector\Class_\AnnotationWithValueToAttributeRector;
 use Rector\PHPUnit\CodeQuality\Rector\Class_\PreferPHPUnitThisCallRector;
-use Rector\Visibility\Rector\ClassConst\ChangeConstantVisibilityRector;
-use Rector\Visibility\Rector\ClassMethod\ChangeMethodVisibilityRector;
 
 return RectorConfig::configure()
     ->withPhpSets()
@@ -28,9 +25,6 @@ return RectorConfig::configure()
         typeDeclarations: true,
         typeDeclarationDocblocks: true,
         privatization: true,
-        naming: true,
-        instanceOf: true,
-        earlyReturn: true,
         rectorPreset: true,
         phpunitCodeQuality: true,
         phpunitNarrowAsserts: true,
@@ -45,13 +39,10 @@ return RectorConfig::configure()
         [
             __DIR__ . '/tests/Architecture/Rule/Fixture',
             PreferPHPUnitThisCallRector::class,
-            RenameForeachValueVariableToMatchMethodCallReturnTypeRector::class => [__DIR__ . '/src/Pass'],
         ]
     )
     ->withRules(
         [
-            ChangeConstantVisibilityRector::class,
-            ChangeMethodVisibilityRector::class,
             AnnotationWithValueToAttributeRector::class,
         ]
     );
