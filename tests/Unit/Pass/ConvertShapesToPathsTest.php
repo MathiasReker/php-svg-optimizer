@@ -71,6 +71,7 @@ final class ConvertShapesToPathsTest extends TestCase
 
         $actual = $pipeline->run($input);
         self::assertSame($expected, $actual);
+        self::assertSame($expected, $pipeline->run($expected));
     }
 
     /**
@@ -331,27 +332,5 @@ final class ConvertShapesToPathsTest extends TestCase
             '<svg xmlns="http://www.w3.org/2000/svg"><polygon points="0,0 100,0 100,100">&#x1F600;</polygon></svg>',
             '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0 100 0 100 100z">😀</path></svg>',
         ];
-    }
-
-    /**
-     * @throws InvalidSvgException
-     */
-    #[DataProvider('provideConvertsShapesToPathsIdempotentlyCases')]
-    #[Test]
-    public function convertsShapesToPathsIdempotently(string $optimized): void
-    {
-        $pipeline = new Pipeline([new ConvertShapesToPaths()]);
-
-        self::assertSame($optimized, $pipeline->run($optimized));
-    }
-
-    /**
-     * @return iterable<string, array{string}>
-     */
-    public static function provideConvertsShapesToPathsIdempotentlyCases(): iterable
-    {
-        foreach (self::provideConvertsShapesToPathsCases() as $name => [, $expected]) {
-            yield $name => [$expected];
-        }
     }
 }

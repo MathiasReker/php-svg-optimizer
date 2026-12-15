@@ -67,6 +67,7 @@ final class ConvertEllipsesToCirclesTest extends TestCase
 
         $actual = $pipeline->run($input);
         self::assertSame($expected, $actual);
+        self::assertSame($expected, $pipeline->run($expected));
     }
 
     /**
@@ -173,27 +174,5 @@ final class ConvertEllipsesToCirclesTest extends TestCase
             '<svg xmlns="http://www.w3.org/2000/svg" xmlns:l="http://www.w3.org/1999/xlink"><ellipse id="e" rx="5" ry="5"/><set l:href="#e" attributeName="rx" to="9"/></svg>',
             '<svg xmlns="http://www.w3.org/2000/svg" xmlns:l="http://www.w3.org/1999/xlink"><ellipse id="e" rx="5" ry="5"/><set l:href="#e" attributeName="rx" to="9"/></svg>',
         ];
-    }
-
-    /**
-     * @throws InvalidSvgException
-     */
-    #[DataProvider('provideConvertsEllipsesToCirclesIdempotentlyCases')]
-    #[Test]
-    public function convertsEllipsesToCirclesIdempotently(string $optimized): void
-    {
-        $pipeline = new Pipeline([new ConvertEllipsesToCircles()]);
-
-        self::assertSame($optimized, $pipeline->run($optimized));
-    }
-
-    /**
-     * @return iterable<string, array{string}>
-     */
-    public static function provideConvertsEllipsesToCirclesIdempotentlyCases(): iterable
-    {
-        foreach (self::provideConvertsEllipsesToCirclesCases() as $name => [, $expected]) {
-            yield $name => [$expected];
-        }
     }
 }

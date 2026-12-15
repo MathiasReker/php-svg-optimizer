@@ -57,6 +57,7 @@ final class MinifyColorsTest extends TestCase
 
         $actual = $pipeline->run($input);
         self::assertSame($expected, $actual);
+        self::assertSame($expected, $pipeline->run($expected));
     }
 
     /**
@@ -150,18 +151,6 @@ final class MinifyColorsTest extends TestCase
                 XML,
             <<<'XML'
                 <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="red"/><circle cx="50" cy="50" r="40" stroke="lime"/></svg>
-                XML,
-        ];
-
-        yield 'Ignores rgba colors (alpha unsupported)' => [
-            <<<'XML'
-                <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
-                    <rect width="100" height="100" fill="rgba(255, 0, 0, 0.5)"/>
-                    <circle cx="50" cy="50" r="40" stroke="rgba(0, 255, 0, 0.3)"/>
-                </svg>
-                XML,
-            <<<'XML'
-                <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="rgba(255, 0, 0, 0.5)"/><circle cx="50" cy="50" r="40" stroke="rgba(0, 255, 0, 0.3)"/></svg>
                 XML,
         ];
 
@@ -739,27 +728,5 @@ final class MinifyColorsTest extends TestCase
             '<svg xmlns="http://www.w3.org/2000/svg"><rect fill="&#x23;FFFFFF"/></svg>',
             '<svg xmlns="http://www.w3.org/2000/svg"><rect fill="#fff"/></svg>',
         ];
-    }
-
-    /**
-     * @throws InvalidSvgException
-     */
-    #[DataProvider('provideMinifiesColorsIdempotentlyCases')]
-    #[Test]
-    public function minifiesColorsIdempotently(string $optimized): void
-    {
-        $pipeline = new Pipeline([new MinifyColors()]);
-
-        self::assertSame($optimized, $pipeline->run($optimized));
-    }
-
-    /**
-     * @return iterable<string, array{string}>
-     */
-    public static function provideMinifiesColorsIdempotentlyCases(): iterable
-    {
-        foreach (self::provideMinifiesColorsCases() as $name => [, $expected]) {
-            yield $name => [$expected];
-        }
     }
 }

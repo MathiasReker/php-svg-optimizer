@@ -66,15 +66,6 @@ final class RemoveHiddenElementsTest extends TestCase
     public function removesHiddenElements(string $input, string $expected): void
     {
         self::assertSame($expected, $this->optimizeContent($input));
-    }
-
-    /**
-     * @throws InvalidSvgException
-     */
-    #[DataProvider('provideRemovesHiddenElementsCases')]
-    #[Test]
-    public function removesHiddenElementsIdempotently(string $input, string $expected): void
-    {
         self::assertSame($expected, $this->optimizeContent($expected));
     }
 

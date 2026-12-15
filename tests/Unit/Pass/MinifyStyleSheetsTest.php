@@ -60,17 +60,6 @@ final class MinifyStyleSheetsTest extends TestCase
 
         $actual = $pipeline->run($input);
         self::assertSame($expected, $actual);
-    }
-
-    /**
-     * @throws InvalidSvgException
-     */
-    #[DataProvider('provideMinifiesStyleSheetsCases')]
-    #[Test]
-    public function minifiesStyleSheetsIdempotently(string $input, string $expected): void
-    {
-        $pipeline = new Pipeline([new MinifyStyleSheets()]);
-
         self::assertSame($expected, $pipeline->run($expected));
     }
 

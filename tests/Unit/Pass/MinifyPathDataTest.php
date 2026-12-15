@@ -66,6 +66,7 @@ final class MinifyPathDataTest extends TestCase
 
         $actual = $pipeline->run($input);
         self::assertSame($expected, $actual);
+        self::assertSame($expected, $pipeline->run($expected));
     }
 
     /**
@@ -347,28 +348,6 @@ final class MinifyPathDataTest extends TestCase
             '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0L1 1 1 a1 1 0 0110.0 10.0"/></svg>',
             '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0L1 1 1 a1 1 0 0110 10"/></svg>',
         ];
-    }
-
-    /**
-     * @throws InvalidSvgException
-     */
-    #[DataProvider('provideMinifiesPathDataIdempotentlyCases')]
-    #[Test]
-    public function minifiesPathDataIdempotently(string $optimized): void
-    {
-        $pipeline = new Pipeline([new MinifyPathData()]);
-
-        self::assertSame($optimized, $pipeline->run($optimized));
-    }
-
-    /**
-     * @return iterable<string, array{string}>
-     */
-    public static function provideMinifiesPathDataIdempotentlyCases(): iterable
-    {
-        foreach (self::provideMinifiesPathDataCases() as $name => [, $expected]) {
-            yield $name => [$expected];
-        }
     }
 
     #[Test]

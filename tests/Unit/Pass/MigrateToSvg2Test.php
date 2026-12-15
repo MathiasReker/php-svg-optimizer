@@ -66,15 +66,6 @@ final class MigrateToSvg2Test extends TestCase
     public function migratesToSvg2(string $input, string $expected): void
     {
         self::assertSame($expected, $this->optimizeContent($input));
-    }
-
-    /**
-     * @throws InvalidSvgException
-     */
-    #[DataProvider('provideMigratesToSvg2Cases')]
-    #[Test]
-    public function migratesToSvg2Idempotently(string $input, string $expected): void
-    {
         self::assertSame($expected, $this->optimizeContent($expected));
     }
 

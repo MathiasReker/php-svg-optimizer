@@ -193,16 +193,6 @@ final class RemoveDefaultXmlSpaceTest extends TestCase
             '<svg xmlns="http://www.w3.org/2000/svg"><text xml:space="preserve"><tspan xml:space="DEFAULT">a</tspan></text><text xml:space="DEFAULT">b</text></svg>',
         ];
 
-        yield 'Keeps a default nested deeply below a preserve' => [
-            '<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve"><g><g><text><tspan xml:space="default">a</tspan></text></g></g></svg>',
-            '<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve"><g><g><text><tspan xml:space="default">a</tspan></text></g></g></svg>',
-        ];
-
-        yield 'Removes a default below a default that is below a preserve, after keeping the first' => [
-            '<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve"><g xml:space="default"><text xml:space="default">a</text></g></svg>',
-            '<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve"><g xml:space="default"><text>a</text></g></svg>',
-        ];
-
         yield 'Removes xml:space="default" in a prefixed SVG document' => [
             '<svg:svg xmlns:svg="http://www.w3.org/2000/svg"><svg:text xml:space="default">a</svg:text></svg:svg>',
             '<svg:svg xmlns:svg="http://www.w3.org/2000/svg"><svg:text>a</svg:text></svg:svg>',

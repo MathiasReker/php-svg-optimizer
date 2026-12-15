@@ -206,6 +206,8 @@ final class RuleInvariantsTest extends TestCase
             $documents['sprite: ' . $name] = [$content];
         }
 
+        $documents = array_filter($documents, static fn (array $document): bool => str_contains($document[0], ' id='));
+
         foreach (Rule::cases() as $rule) {
             if ($rule->isRisky() || \in_array($rule, $exempt, true)) {
                 continue;

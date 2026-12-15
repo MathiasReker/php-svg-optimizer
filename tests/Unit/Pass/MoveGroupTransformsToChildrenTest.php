@@ -129,13 +129,7 @@ final class MoveGroupTransformsToChildrenTest extends TestCase
     public function movesGroupTransformsToChildrenInTheDocument(string $input, string $expected): void
     {
         self::assertSame($expected, $this->applyPass($input));
-    }
-
-    #[DataProvider('provideMovesGroupTransformsToChildrenInTheDocumentCases')]
-    #[Test]
-    public function movesGroupTransformsToChildrenInTheDocumentIdempotently(string $input, string $expected): void
-    {
-        self::assertSame($expected, $this->applyPass($this->applyPass($input)));
+        self::assertSame($expected, $this->applyPass($expected));
     }
 
     /**

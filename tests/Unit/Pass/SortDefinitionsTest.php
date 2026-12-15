@@ -63,16 +63,7 @@ final class SortDefinitionsTest extends TestCase
     public function sortsDefinitions(string $input, string $expected): void
     {
         self::assertSame($expected, $this->optimizeContent($input));
-    }
-
-    /**
-     * @throws InvalidSvgException
-     */
-    #[DataProvider('provideSortsDefinitionsCases')]
-    #[Test]
-    public function sortsDefinitionsIdempotently(string $input, string $expected): void
-    {
-        self::assertSame($expected, $this->optimizeContent($this->optimizeContent($input)));
+        self::assertSame($expected, $this->optimizeContent($expected));
     }
 
     /**

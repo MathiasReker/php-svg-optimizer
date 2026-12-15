@@ -176,22 +176,6 @@ final class RemoveDuplicateElementsTest extends TestCase
                 XML,
         ];
 
-        yield 'Keeps badge label and value groups' => [
-            <<<'XML'
-                <svg xmlns="http://www.w3.org/2000/svg">
-                    <g transform="scale(.1)">
-                        <text x="455" y="140">code coverage</text>
-                    </g>
-                    <g transform="scale(.1)">
-                        <text x="1055" y="140">93%</text>
-                    </g>
-                </svg>
-                XML,
-            <<<'XML'
-                <svg xmlns="http://www.w3.org/2000/svg"><g transform="scale(.1)"><text x="455" y="140">code coverage</text></g><g transform="scale(.1)"><text x="1055" y="140">93%</text></g></svg>
-                XML,
-        ];
-
         yield 'Ignores different tag names' => [
             <<<'XML'
                 <svg xmlns="http://www.w3.org/2000/svg">

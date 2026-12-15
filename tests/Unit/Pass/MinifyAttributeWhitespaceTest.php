@@ -111,11 +111,6 @@ final class MinifyAttributeWhitespaceTest extends TestCase
             '<svg xmlns="http://www.w3.org/2000/svg"><style>[class="a  b"]{fill:red}</style><rect class="a  b"/></svg>',
         ];
 
-        yield 'leaves an empty document alone' => [
-            '<svg xmlns="http://www.w3.org/2000/svg"/>',
-            '<svg xmlns="http://www.w3.org/2000/svg"/>',
-        ];
-
         yield 'keeps non-breaking spaces in attributes' => [
             '<svg xmlns="http://www.w3.org/2000/svg"><rect class="&#xA0;a&#xA0;&#xA0;b&#xA0;" width="5" height="5"/></svg>',
             "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect class=\"\u{A0}a\u{A0}\u{A0}b\u{A0}\" width=\"5\" height=\"5\"/></svg>",

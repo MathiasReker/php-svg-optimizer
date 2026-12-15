@@ -70,16 +70,7 @@ final class RemoveUnusedDefinitionsTest extends TestCase
     public function removesUnusedDefinitions(string $input, string $expected): void
     {
         self::assertSame($expected, $this->optimizeContent($input));
-    }
-
-    /**
-     * @throws InvalidSvgException
-     */
-    #[DataProvider('provideRemovesUnusedDefinitionsCases')]
-    #[Test]
-    public function removesUnusedDefinitionsIdempotently(string $input, string $expected): void
-    {
-        self::assertSame($expected, $this->optimizeContent($this->optimizeContent($input)));
+        self::assertSame($expected, $this->optimizeContent($expected));
     }
 
     /**

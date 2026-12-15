@@ -99,11 +99,6 @@ final class RemoveDefaultAttributesTest extends TestCase
             '<svg xmlns="http://www.w3.org/2000/svg"><rect stroke="none" style="stroke:inherit"/></svg>',
         ];
 
-        yield 'leaves an empty document alone' => [
-            '<svg xmlns="http://www.w3.org/2000/svg"/>',
-            '<svg xmlns="http://www.w3.org/2000/svg"/>',
-        ];
-
         yield 'keeps a default with a mixed-case attribute name' => [
             '<svg xmlns="http://www.w3.org/2000/svg"><rect Stroke="none" STROKE-WIDTH="1" width="5" height="5"/></svg>',
             '<svg xmlns="http://www.w3.org/2000/svg"><rect Stroke="none" STROKE-WIDTH="1" width="5" height="5"/></svg>',

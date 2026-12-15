@@ -53,6 +53,7 @@ final class MinifyNumericValuesTest extends TestCase
 
         $actual = $pipeline->run($input);
         self::assertSame($expected, $actual);
+        self::assertSame($expected, $pipeline->run($expected));
     }
 
     /**
@@ -389,27 +390,5 @@ final class MinifyNumericValuesTest extends TestCase
             '<svg xmlns="http://www.w3.org/2000/svg"><rect x="1.0e2em" y="-0.0%"/></svg>',
             '<svg xmlns="http://www.w3.org/2000/svg"><rect x="1e2em" y="0%"/></svg>',
         ];
-    }
-
-    /**
-     * @throws InvalidSvgException
-     */
-    #[DataProvider('provideMinifiesNumericValuesIdempotentlyCases')]
-    #[Test]
-    public function minifiesNumericValuesIdempotently(string $optimized): void
-    {
-        $pipeline = new Pipeline([new MinifyNumericValues()]);
-
-        self::assertSame($optimized, $pipeline->run($optimized));
-    }
-
-    /**
-     * @return iterable<string, array{string}>
-     */
-    public static function provideMinifiesNumericValuesIdempotentlyCases(): iterable
-    {
-        foreach (self::provideMinifiesNumericValuesCases() as $name => [, $expected]) {
-            yield $name => [$expected];
-        }
     }
 }

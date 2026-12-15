@@ -77,16 +77,7 @@ final class MergeDuplicateGradientsTest extends TestCase
     public function mergesDuplicateGradients(string $input, string $expected): void
     {
         self::assertSame($expected, $this->optimizeContent($input));
-    }
-
-    /**
-     * @throws InvalidSvgException
-     */
-    #[DataProvider('provideMergesDuplicateGradientsCases')]
-    #[Test]
-    public function mergesDuplicateGradientsIdempotently(string $input, string $expected): void
-    {
-        self::assertSame($expected, $this->optimizeContent($this->optimizeContent($input)));
+        self::assertSame($expected, $this->optimizeContent($expected));
     }
 
     /**

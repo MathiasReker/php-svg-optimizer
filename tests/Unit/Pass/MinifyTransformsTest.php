@@ -57,6 +57,7 @@ final class MinifyTransformsTest extends TestCase
 
         $actual = $pipeline->run($input);
         self::assertSame($expected, $actual);
+        self::assertSame($expected, $pipeline->run($expected));
     }
 
     /**
@@ -785,27 +786,5 @@ final class MinifyTransformsTest extends TestCase
             '<svg xmlns="http://www.w3.org/2000/svg"><g transform="translate(１0)"/></svg>',
             '<svg xmlns="http://www.w3.org/2000/svg"><g transform="translate(１0)"/></svg>',
         ];
-    }
-
-    /**
-     * @throws InvalidSvgException
-     */
-    #[DataProvider('provideMinifiesTransformsIdempotentlyCases')]
-    #[Test]
-    public function minifiesTransformsIdempotently(string $optimized): void
-    {
-        $pipeline = new Pipeline([new MinifyTransforms()]);
-
-        self::assertSame($optimized, $pipeline->run($optimized));
-    }
-
-    /**
-     * @return iterable<string, array{string}>
-     */
-    public static function provideMinifiesTransformsIdempotentlyCases(): iterable
-    {
-        foreach (self::provideMinifiesTransformsCases() as $name => [, $expected]) {
-            yield $name => [$expected];
-        }
     }
 }

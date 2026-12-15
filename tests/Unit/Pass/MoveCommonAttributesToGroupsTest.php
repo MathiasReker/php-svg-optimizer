@@ -70,16 +70,7 @@ final class MoveCommonAttributesToGroupsTest extends TestCase
     public function movesCommonAttributesToGroups(string $input, string $expected): void
     {
         self::assertSame($expected, $this->optimizeContent($input));
-    }
-
-    /**
-     * @throws InvalidSvgException
-     */
-    #[DataProvider('provideMovesCommonAttributesToGroupsCases')]
-    #[Test]
-    public function movesCommonAttributesToGroupsIdempotently(string $input, string $expected): void
-    {
-        self::assertSame($expected, $this->optimizeContent($this->optimizeContent($input)));
+        self::assertSame($expected, $this->optimizeContent($expected));
     }
 
     /**

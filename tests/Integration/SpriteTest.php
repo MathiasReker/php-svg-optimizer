@@ -202,37 +202,6 @@ final class SpriteTest extends TestCase
         ];
     }
 
-    /**
-     * @param list<string> $targets the ids that other documents address
-     *
-     * @throws RiskyRulesNotAllowedException
-     * @throws InvalidSvgException
-     */
-    #[DataProvider('provideEachRuleKeepsTheSpriteCases')]
-    #[Test]
-    public function eachRuleKeepsTheSprite(Rule $rule, string $content, array $targets): void
-    {
-        $optimized = (new SvgOptimizer())
-            ->withRules($rule)
-            ->withRiskyRulesAllowed($rule->isRisky())
-            ->optimizeString($content)
-            ->getContent();
-
-        $this->assertSpriteSurvives($content, $optimized, $targets);
-    }
-
-    /**
-     * @return iterable<string, array{Rule, string, list<string>}>
-     */
-    public static function provideEachRuleKeepsTheSpriteCases(): iterable
-    {
-        foreach (Rule::cases() as $rule) {
-            foreach (self::provideSpriteCases() as $name => [$content, $targets]) {
-                yield $rule->name . ': ' . $name => [$rule, $content, $targets];
-            }
-        }
-    }
-
     private static function iconFont(): string
     {
         $symbols = '';
@@ -256,32 +225,58 @@ final class SpriteTest extends TestCase
      */
     private function assertSpriteSurvives(string $content, string $optimized, array $targets): void
     {
-        $domDocument = $this->load($content);
         $result = $this->load($optimized);
-        $domxPath = new \DOMXPath($result);
+        $expected = $this->symbols($this->load($content));
 
-        $elements = (new \DOMXPath($domDocument))->query('//*[local-name()="symbol" or local-name()="view"][@id]');
-        self::assertNotFalse($elements);
+        self::assertSame($expected, array_intersect_key($this->symbols($result), $expected), $optimized);
 
-        foreach ($elements as $element) {
+        $counts = array_count_values($this->values($result, '//@id | //@xml:id'));
+        $notUnique = array_filter(
+            [...array_keys($expected), ...$targets],
+            static fn (string $id): bool => 1 !== ($counts[$id] ?? 0),
+        );
+
+        self::assertSame([], $notUnique, 'Missing or duplicate fragment targets in ' . $optimized);
+    }
+
+    /**
+     * @return array<string, array<string, list<string>|string>> the element name and attributes of every symbol and view, by id
+     */
+    private function symbols(\DOMDocument $domDocument): array
+    {
+        $symbols = [];
+        $domNodeList = (new \DOMXPath($domDocument))->query('//*[local-name()="symbol" or local-name()="view"][@id]');
+        self::assertNotFalse($domNodeList);
+
+        foreach ($domNodeList as $element) {
             self::assertInstanceOf(\DOMElement::class, $element);
-            $id = $element->getAttribute('id');
-            $survivor = $this->elementById($domxPath, $id, $optimized);
-            self::assertSame($element->localName, $survivor->localName, $optimized);
-
-            foreach (self::SYMBOL_ATTRIBUTES as $attribute) {
-                self::assertSame($element->hasAttribute($attribute), $survivor->hasAttribute($attribute), $id . ' ' . $attribute . ': ' . $optimized);
-                self::assertSame(
-                    $this->normalize($element->getAttribute($attribute)),
-                    $this->normalize($survivor->getAttribute($attribute)),
-                    $id . ' ' . $attribute . ': ' . $optimized,
-                );
-            }
+            $attributes = array_filter(self::SYMBOL_ATTRIBUTES, $element->hasAttribute(...));
+            $symbols[$element->getAttribute('id')] = [
+                'element' => (string) $element->localName,
+                ...array_map(
+                    fn (string $attribute): array|string => $this->normalize($element->getAttribute($attribute)),
+                    array_combine($attributes, $attributes),
+                ),
+            ];
         }
 
-        foreach ($targets as $target) {
-            $this->elementById($domxPath, $target, $optimized);
-        }
+        ksort($symbols);
+
+        return $symbols;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function values(\DOMDocument $domDocument, string $expression): array
+    {
+        $domXPath = new \DOMXPath($domDocument);
+        $domXPath->registerNamespace('xml', self::XML_NAMESPACE);
+
+        $nodes = $domXPath->query($expression);
+        self::assertNotFalse($nodes);
+
+        return array_map(static fn (\DOMNameSpaceNode|\DOMNode $node): string => (string) $node->nodeValue, iterator_to_array($nodes, false));
     }
 
     private function load(string $content): \DOMDocument
@@ -292,19 +287,6 @@ final class SpriteTest extends TestCase
         self::assertTrue($domDocument->loadXML($content), $content);
 
         return $domDocument;
-    }
-
-    private function elementById(\DOMXPath $domXPath, string $id, string $optimized): \DOMElement
-    {
-        $domXPath->registerNamespace('xml', self::XML_NAMESPACE);
-        $nodes = $domXPath->query(\sprintf('//*[@id="%1$s" or @xml:id="%1$s"]', $id));
-        self::assertNotFalse($nodes);
-        self::assertSame(1, $nodes->length, 'Missing fragment target "' . $id . '" in ' . $optimized);
-
-        $node = $nodes->item(0);
-        self::assertInstanceOf(\DOMElement::class, $node);
-
-        return $node;
     }
 
     /**

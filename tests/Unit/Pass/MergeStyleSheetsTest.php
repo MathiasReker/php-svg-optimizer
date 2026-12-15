@@ -55,17 +55,6 @@ final class MergeStyleSheetsTest extends TestCase
 
         $actual = $pipeline->run($input);
         self::assertSame($expected, $actual);
-    }
-
-    /**
-     * @throws InvalidSvgException
-     */
-    #[DataProvider('provideMergesStyleSheetsCases')]
-    #[Test]
-    public function mergesStyleSheetsIdempotently(string $input, string $expected): void
-    {
-        $pipeline = new Pipeline([new MergeStyleSheets()]);
-
         self::assertSame($expected, $pipeline->run($expected));
     }
 
