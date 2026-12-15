@@ -9,13 +9,14 @@ LABEL org.opencontainers.image.title="php-svg-optimizer development environment"
       org.opencontainers.image.source="https://github.com/MathiasReker/php-svg-optimizer" \
       org.opencontainers.image.licenses="MIT"
 
+COPY --from=ghcr.io/php/pie:1-bin /pie /usr/bin/pie
+
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git unzip \
     && apt-get install -y --no-install-recommends $PHPIZE_DEPS \
-    && pecl install xdebug \
-    && docker-php-ext-enable xdebug \
+    && pie install xdebug/xdebug \
     && apt-get purge -y --auto-remove $PHPIZE_DEPS \
-    && rm -rf /var/lib/apt/lists/* /tmp/pear \
+    && rm -rf /var/lib/apt/lists/* /root/.pie \
     && printf 'memory_limit=-1\n' > "$PHP_INI_DIR/conf.d/zz-development.ini"
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
