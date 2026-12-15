@@ -1,6 +1,6 @@
 {
     "name": "mathiasreker/php-svg-optimizer",
-    "description": "A PHP library and command line tool that optimizes, minifies and sanitizes SVG files.",
+    "description": "Lightweight PHP library and command line tool to sanitize, optimize and minify SVG files. Makes files smaller and removes scripts, event handlers and other unsafe content from untrusted SVGs.",
     "license": "MIT",
     "type": "library",
     "keywords": [
@@ -11,6 +11,9 @@
         "clean",
         "sanitize",
         "sanitizer",
+        "svg-sanitizer",
+        "svg-optimizer",
+        "security",
         "optimizer",
         "xss",
         "cli"

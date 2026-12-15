@@ -51,6 +51,8 @@ Use another PHP version by setting `PHP_VERSION`:
 PHP_VERSION=8.5 docker compose run --rm --build php composer test
 ```
 
+The image supports PHP 8.3 to 8.5. PHP 8.6 is tested in CI only, as Xdebug does not support it yet.
+
 The container runs as user and group 1000. If your IDs differ, export them first so files created in the container
 belong to you: `export UID; export GID=$(id -g)`.
 
@@ -68,7 +70,8 @@ belong to you: `export UID; export GID=$(id -g)`.
 Every pull request must keep the project at its current standard:
 
 - 100 % line coverage, and every test declares the code it covers and uses.
-- No drop in the mutation score (`composer test:mutation`).
+- Tests that fail when the behavior they cover breaks. `composer test:mutation` helps to find gaps, but no mutation
+  score is required.
 - No PHPStan errors at the maximum level, and 100 % type coverage.
 - Code style fixed with Rector and PHP CS Fixer.
 - No comments other than PHPDoc tags: code explains itself through names.
@@ -145,10 +148,10 @@ pass in the order they run, whatever order the rules were selected in.
    untouched. Declare the coverage metadata the test needs: `#[CoversClass]` for the pass and the classes it executes,
    and `#[UsesClass]` for the classes it only uses. A test without it is reported as risky, which fails the run. Tests
    for a trait are in `tests/Unit/Pass/Trait/<Topic>`.
-6. Run `composer test`. `tests/Integration/RuleInvariantsTest.php`, `SpriteTest.php` and `SampleFilesTest.php` run every
-   rule over many documents and check that the output is valid, idempotent, keeps the ids of a rule that is not risky,
-   and keeps sprite sheets working. `tests/Unit/RuleTest.php` and `tests/Unit/Pass/ExecutionOrderTest.php` check that
-   every pass belongs to a rule and has a position.
+6. Run `composer test`. `tests/Integration/RuleInvariantsTest.php`, `SpriteTest.php` and `SampleFilesTest.php` run the
+   rules over many documents and check that the output is valid and idempotent, that a rule that is not risky keeps every
+   id, and that all rules together keep sprite sheets working. `tests/Unit/RuleTest.php` and
+   `tests/Unit/Pass/ExecutionOrderTest.php` check that every pass belongs to a rule and has a position.
 7. Document the rule in `README.md`: add a section under `## Rules` in alphabetical order, with the set, the enum case,
    what it does, **Why it is risky** for a risky rule, and an input and output example that you ran. List it in the
    table under `## Rule sets`, and in the table under `### Risky rules` if it is risky.

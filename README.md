@@ -1,4 +1,4 @@
-<h1 align="center">PHP SVG Optimizer</h1>
+<h1 align="center">PHP SVG Optimizer and Sanitizer</h1>
 
 [![Packagist Version](https://img.shields.io/packagist/v/MathiasReker/php-svg-optimizer.svg)](https://packagist.org/packages/MathiasReker/php-svg-optimizer)
 [![Packagist Downloads](https://img.shields.io/packagist/dt/MathiasReker/php-svg-optimizer.svg?color=%23ff007f)](https://packagist.org/packages/MathiasReker/php-svg-optimizer)
@@ -20,9 +20,16 @@
 [![MIT License](https://img.shields.io/github/license/MathiasReker/php-svg-optimizer.svg)](https://github.com/MathiasReker/php-svg-optimizer/blob/develop/LICENSE)
 ![PHP](https://img.shields.io/badge/PHP-777BB4?style=flat&logo=php&logoColor=white)
 
-`php-svg-optimizer` is a PHP library and command line tool that **optimizes, minifies and sanitizes** SVG files.
-It applies small, independent rules to an SVG. The result renders the same as the original, but it is smaller, cleaner
-and, with the `security` rule set, free of known active content.
+`php-svg-optimizer` is a lightweight PHP library and command line tool to **sanitize, optimize and minify** SVG files.
+Use it to:
+
+- **Sanitize untrusted SVGs**, such as user uploads. The `security` rule set removes scripts, event handlers,
+  `javascript:` URLs, external resources, `<foreignObject>`, unsafe CSS and `<use>` bombs.
+  See [Sanitizing untrusted SVGs](#sanitizing-untrusted-svgs).
+- **Optimize and minify SVGs**: the files get smaller without changing how they render.
+  See [Quick start](#quick-start).
+
+Sanitizing is opt-in: select the `security` set, alone or together with the default rules.
 
 - 48 rules: 44 in six [rule sets](#rule-sets), and four that you enable one by one.
 - Rules that are not [risky](#risky-rules) are lossless: no number is rounded, and no id, link or animation that can be
@@ -81,6 +88,34 @@ echo $result->getContent(), \PHP_EOL;
 
 `withDefaultRules()` selects the [default rules](#the-default-rules). Without a selected rule, the SVG is only parsed
 and written again.
+
+### Sanitize an uploaded SVG
+
+```php
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/vendor/autoload.php';
+
+use MathiasReker\PhpSvgOptimizer\RuleSet;
+use MathiasReker\PhpSvgOptimizer\SvgOptimizer;
+
+$upload = '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>alert(2)</script><circle r="5"/></svg>';
+
+$result = (new SvgOptimizer())
+    ->withRuleSets(RuleSet::Security)
+    ->optimizeString($upload);
+
+echo $result->getContent(), \PHP_EOL;
+```
+
+```text
+<svg xmlns="http://www.w3.org/2000/svg"><circle r="5"/></svg>
+```
+
+Add `withDefaultRules()` to optimize the SVG as well. On the command line, use `--sets=security` or
+`--sets=default,security`.
 
 ### Command line
 
@@ -603,7 +638,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.5'
+          php-version: '8.6'
       - run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress
       - run: vendor/bin/svg-optimizer --check --quiet icons
 ```
@@ -1348,8 +1383,8 @@ Output:
 
 Set: `cleanup`. Enum case: `Rule::RemoveComments`. Risky: no.
 
-Deletes all non-essential XML comments from the SVG document, excluding legally required comments if applicable. This
-eliminates developer notes and editor artifacts that do not affect rendering, reducing file size.
+Removes XML comments, such as developer notes and the comments that editors add. Comments that start with `!`, such as
+`<!--! License -->`, are kept, so a license notice can stay in the file.
 
 Input:
 

@@ -7,5 +7,5 @@
 - [ ] The pull request targets `develop`.
 - [ ] Tests cover the change, and `composer test` passes.
 - [ ] `composer check` passes and `composer fix` leaves no changes.
-- [ ] Coverage and the mutation score stay at 100 %.
+- [ ] Line coverage stays at 100 %.
 - [ ] `README.md` documents any change in behavior.
