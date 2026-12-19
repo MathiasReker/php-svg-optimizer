@@ -565,6 +565,24 @@ final class ParserTest extends TestCase
         );
     }
 
+    #[Test]
+    public function parsesNestedReferencesToAnEmptyEntityInLinearTime(): void
+    {
+        self::assertLinearTime(
+            static fn (int $size): string => '<!DOCTYPE svg [<!ENTITY a ""><!ENTITY b "' . str_repeat('&a;', $size) . '"><!ENTITY c "' . str_repeat('&b;', $size) . '">]><svg xmlns="http://www.w3.org/2000/svg"><rect id="' . str_repeat('&c;', $size) . '"/></svg>',
+            static function (string $content): bool {
+                try {
+                    (new Parser())->parse($content);
+
+                    return true;
+                } catch (ParseException) {
+                    return false;
+                }
+            },
+            32,
+        );
+    }
+
     #[\Override]
     protected function setUp(): void
     {
