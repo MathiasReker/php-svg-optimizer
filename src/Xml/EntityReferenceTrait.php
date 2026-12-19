@@ -38,15 +38,16 @@ trait EntityReferenceTrait
         $domDocument = $domNode instanceof \DOMDocument ? $domNode : $domNode->ownerDocument;
 
         if ($domDocument instanceof \DOMDocument && $domDocument->doctype instanceof \DOMDocumentType) {
-            $this->expandEntityReferencesIn($domNode, $this->internalGeneralEntities($domDocument));
+            $this->expandEntityReferencesIn($domNode, $this->internalGeneralEntities($domDocument), new \ArrayObject());
         }
     }
 
     /**
-     * @param \DOMNode              $domNode  the node whose descendants and attributes to expand
-     * @param array<string, string> $entities the replacement text of each internal entity, by name
+     * @param \DOMNode                     $domNode  the node whose descendants and attributes to expand
+     * @param array<string, string>        $entities the replacement text of each internal entity, by name
+     * @param \ArrayObject<string, string> $resolved the resolved text of each entity resolved so far, by depth and name
      */
-    private function expandEntityReferencesIn(\DOMNode $domNode, array $entities): void
+    private function expandEntityReferencesIn(\DOMNode $domNode, array $entities, \ArrayObject $resolved): void
     {
         $children = [...$domNode->childNodes];
 
@@ -56,23 +57,24 @@ trait EntityReferenceTrait
 
         foreach ($children as $child) {
             if ($child instanceof \DOMEntityReference) {
-                $this->replaceEntityReference($domNode, $child, $entities);
+                $this->replaceEntityReference($domNode, $child, $entities, $resolved);
             } elseif (!$child instanceof \DOMDocumentType) {
-                $this->expandEntityReferencesIn($child, $entities);
+                $this->expandEntityReferencesIn($child, $entities, $resolved);
             }
         }
     }
 
     /**
-     * @param \DOMNode              $domNode            the node containing the reference
-     * @param \DOMEntityReference   $domEntityReference the reference to replace
-     * @param array<string, string> $entities           the replacement text of each internal entity, by name
+     * @param \DOMNode                     $domNode            the node containing the reference
+     * @param \DOMEntityReference          $domEntityReference the reference to replace
+     * @param array<string, string>        $entities           the replacement text of each internal entity, by name
+     * @param \ArrayObject<string, string> $resolved           the resolved text of each entity resolved so far, by depth and name
      */
-    private function replaceEntityReference(\DOMNode $domNode, \DOMEntityReference $domEntityReference, array $entities): void
+    private function replaceEntityReference(\DOMNode $domNode, \DOMEntityReference $domEntityReference, array $entities, \ArrayObject $resolved): void
     {
         $known = \array_key_exists($domEntityReference->nodeName, $entities);
         $markup = $known
-            ? $this->resolveEntityText($this->decodeCharacterReferences($entities[$domEntityReference->nodeName]), $entities, 0)
+            ? $this->resolveEntity($domEntityReference->nodeName, $entities, 0, $resolved)
             : '';
         $nodes = $domNode instanceof \DOMElement && $domNode->ownerDocument instanceof \DOMDocument && str_contains($markup, '<')
             ? $this->parseEntityMarkup($domNode->ownerDocument, $domNode, $markup)
@@ -165,10 +167,12 @@ trait EntityReferenceTrait
      */
     private function resolveNamespaceEntities(string $xml, array $entities): string
     {
+        $resolved = new \ArrayObject();
+
         return preg_replace_callback(
             self::NAMESPACE_DECLARATION_REGEX,
             fn (array $match): string => $match[1] . htmlspecialchars(
-                html_entity_decode($this->resolveEntityText($match[2], $entities, 0), \ENT_QUOTES | \ENT_XML1, 'UTF-8'),
+                html_entity_decode($this->resolveEntityText($match[2], $entities, 0, $resolved), \ENT_QUOTES | \ENT_XML1, 'UTF-8'),
                 \ENT_QUOTES | \ENT_XML1,
             ) . $match[3],
             $xml,
@@ -196,19 +200,34 @@ trait EntityReferenceTrait
     }
 
     /**
-     * @param string                $text     text that may contain entity and character references
-     * @param array<string, string> $entities the replacement text of each internal entity
-     * @param int                   $depth    the number of nested entities resolved so far
+     * @param string                       $name     the name of an internal entity
+     * @param array<string, string>        $entities the replacement text of each internal entity
+     * @param int                          $depth    the number of nested entities resolved so far
+     * @param \ArrayObject<string, string> $resolved the resolved text of each entity resolved so far, by depth and name
+     *
+     * @return string the replacement text of the entity with every entity reference resolved, resolved once for each
+     *                depth however often the entity is referenced
+     */
+    private function resolveEntity(string $name, array $entities, int $depth, \ArrayObject $resolved): string
+    {
+        return $resolved[implode(' ', [$depth, $name])] ??= $this->resolveEntityText($this->decodeCharacterReferences($entities[$name]), $entities, $depth, $resolved);
+    }
+
+    /**
+     * @param string                       $text     text that may contain entity and character references
+     * @param array<string, string>        $entities the replacement text of each internal entity
+     * @param int                          $depth    the number of nested entities resolved so far
+     * @param \ArrayObject<string, string> $resolved the resolved text of each entity resolved so far, by depth and name
      *
      * @return string the text with every entity reference resolved, keeping character references and predefined
      *                entities; unknown entities resolve to nothing
      */
-    private function resolveEntityText(string $text, array $entities, int $depth): string
+    private function resolveEntityText(string $text, array $entities, int $depth, \ArrayObject $resolved): string
     {
         return preg_replace_callback(
             self::ENTITY_REFERENCE_REGEX,
             fn (array $match): string => $depth < self::MAX_ENTITY_DEPTH && \array_key_exists($match[1], $entities)
-                ? $this->resolveEntityText($this->decodeCharacterReferences($entities[$match[1]]), $entities, $depth + 1)
+                ? $this->resolveEntity($match[1], $entities, $depth + 1, $resolved)
                 : ($this->isPredefinedEntity($match[1]) ? $match[0] : ''),
             $text,
         ) ?? $text;

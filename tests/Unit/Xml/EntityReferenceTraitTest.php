@@ -147,6 +147,11 @@ final class EntityReferenceTraitTest extends TestCase
             '<svg xmlns="http://www.w3.org/2000/svg"><text><tspan>12345678</tspan></text></svg>',
         ];
 
+        yield 'Resolves an entity again when it is referenced at a shallower depth' => [
+            '<!DOCTYPE svg [<!ENTITY m "<tspan>&e1;</tspan>"><!ENTITY n "<tspan>&e8;</tspan>"><!ENTITY e1 "1&e2;"><!ENTITY e2 "2&e3;"><!ENTITY e3 "3&e4;"><!ENTITY e4 "4&e5;"><!ENTITY e5 "5&e6;"><!ENTITY e6 "6&e7;"><!ENTITY e7 "7&e8;"><!ENTITY e8 "8&e9;"><!ENTITY e9 "9&e10;"><!ENTITY e10 "10">]><svg xmlns="http://www.w3.org/2000/svg"><text>&m;</text><text>&n;</text></svg>',
+            '<svg xmlns="http://www.w3.org/2000/svg"><text><tspan>12345678</tspan></text><text><tspan>8910</tspan></text></svg>',
+        ];
+
         yield 'Expands nested entities without markup beyond the depth limit' => [
             '<!DOCTYPE svg [<!ENTITY e1 "1&e2;"><!ENTITY e2 "2&e3;"><!ENTITY e3 "3&e4;"><!ENTITY e4 "4&e5;"><!ENTITY e5 "5&e6;"><!ENTITY e6 "6&e7;"><!ENTITY e7 "7&e8;"><!ENTITY e8 "8&e9;"><!ENTITY e9 "9&e10;"><!ENTITY e10 "10">]><svg xmlns="http://www.w3.org/2000/svg"><text>&e1;</text></svg>',
             '<svg xmlns="http://www.w3.org/2000/svg"><text>12345678910</text></svg>',
