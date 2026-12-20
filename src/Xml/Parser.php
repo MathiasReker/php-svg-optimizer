@@ -131,13 +131,19 @@ final readonly class Parser
 
         $limit = max(self::MAX_ENTITY_EXPANSION_FLOOR, self::MAX_ENTITY_AMPLIFICATION * mb_strlen((string) $domDocument->saveXML(), '8bit'));
         $lengths = $this->expandedEntityLengths($entities, $limit);
+        $operations = $this->expandedEntityOperations($entities, $limit);
         preg_match_all(self::ENTITY_REFERENCE_REGEX, (string) $domDocument->saveXML($domDocument->documentElement), $matches);
         $expanded = 0;
+        $expansions = 0;
 
         foreach ($matches[1] as $name) {
             $expanded += $lengths[$name] ?? 0;
 
-            if ($expanded > $limit) {
+            if (!$this->isPredefinedEntity($name)) {
+                $expansions += 1 + ($operations[$name] ?? 0);
+            }
+
+            if ($expanded > $limit || $expansions > $limit) {
                 throw new ParseException(self::ENTITY_EXPANSION_FAILURE);
             }
         }
@@ -169,6 +175,35 @@ final readonly class Parser
         }
 
         return $lengths;
+    }
+
+    /**
+     * @param array<string, string> $entities the replacement text of each internal entity, by name
+     * @param int                   $limit    the largest number of expansions worth counting
+     *
+     * @return array<string, int> the number of entity-reference expansions each entity performs once its nested
+     *                            references are resolved, capped above the limit
+     */
+    private function expandedEntityOperations(array $entities, int $limit): array
+    {
+        $references = [];
+
+        foreach ($entities as $name => $literal) {
+            preg_match_all(self::ENTITY_REFERENCE_REGEX, $this->decodeCharacterReferences($literal), $matches);
+            $references[$name] = array_values(array_filter(
+                $matches[1],
+                fn (string $reference): bool => !$this->isPredefinedEntity($reference),
+            ));
+        }
+
+        $ownOperations = array_map(\count(...), $references);
+        $operations = $ownOperations;
+
+        for ($depth = 0; $depth < self::MAX_ENTITY_DEPTH; ++$depth) {
+            $operations = $this->resolveEntityLengths($ownOperations, $references, $operations, $limit);
+        }
+
+        return $operations;
     }
 
     /**

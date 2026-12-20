@@ -475,6 +475,10 @@ final class ParserTest extends TestCase
         yield 'A single reference to a nested entity beyond the allowed size' => [
             '<!DOCTYPE svg [<!ENTITY a "' . str_repeat('A', 1_024) . '"><!ENTITY b "' . str_repeat('&a;', 600) . '">]><svg xmlns="http://www.w3.org/2000/svg"><text>&b;</text></svg>',
         ];
+
+        yield 'Nested references to an empty entity that expand to nothing but multiply the work' => [
+            '<!DOCTYPE svg [<!ENTITY a ""><!ENTITY b "' . str_repeat('&a;', 300) . '"><!ENTITY c "' . str_repeat('&b;', 300) . '">]><svg xmlns="http://www.w3.org/2000/svg"><rect data-x="' . str_repeat('&c;', 20) . '"/></svg>',
+        ];
     }
 
     /**

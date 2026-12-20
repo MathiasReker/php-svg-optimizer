@@ -445,7 +445,9 @@ Reason: Failed to load DOMDocument: Opening and ending tag mismatch: rect line 1
 
 Parsing is hardened for every rule set. External entities and DTDs are never loaded. A document whose internal
 entities would expand to more than 512 KiB, or to more than five times the size of the document if that is larger, is
-rejected on every libxml version, with the reason "Entity expansion exceeds the allowed size." in `getPrevious()`.
+rejected on every libxml version, with the reason "Entity expansion exceeds the allowed size." in `getPrevious()`. A
+document is rejected with the same reason when its internal entities would perform more expansions than that same limit,
+so that nested entities which expand to little or no text still cannot cost work out of proportion to the document.
 Elements nested more than 256 levels deep below the root element are rejected too.
 
 ## Command line
