@@ -14,11 +14,9 @@ namespace MathiasReker\PhpSvgOptimizer\Pass;
 use MathiasReker\PhpSvgOptimizer\Pass\Trait\Dom\AsciiCaseTrait;
 use MathiasReker\PhpSvgOptimizer\Pass\Trait\Dom\ElementNameTrait;
 use MathiasReker\PhpSvgOptimizer\Pass\Trait\Dom\ElementRemovalTrait;
-use MathiasReker\PhpSvgOptimizer\Pass\Trait\Dom\ScriptingTrait;
 use MathiasReker\PhpSvgOptimizer\Pass\Trait\Security\CanonicalNameTrait;
-use MathiasReker\PhpSvgOptimizer\Pass\Trait\Security\DangerousUrlTrait;
+use MathiasReker\PhpSvgOptimizer\Pass\Trait\Security\DangerousAnimationTrait;
 use MathiasReker\PhpSvgOptimizer\Pass\Trait\Security\UnsafeAttributeTrait;
-use MathiasReker\PhpSvgOptimizer\Svg\Attribute;
 use MathiasReker\PhpSvgOptimizer\Svg\Element;
 
 /**
@@ -30,13 +28,10 @@ final readonly class RemoveScripts implements PassInterface
 {
     use AsciiCaseTrait;
     use CanonicalNameTrait;
-    use DangerousUrlTrait;
+    use DangerousAnimationTrait;
     use ElementNameTrait;
     use ElementRemovalTrait;
-    use ScriptingTrait;
     use UnsafeAttributeTrait;
-
-    private const string CLOBBERING_ATTRIBUTE = 'name';
 
     private const array SCRIPT_ELEMENTS = [Element::Script->value, 'handler', 'listener'];
 
@@ -76,29 +71,5 @@ final readonly class RemoveScripts implements PassInterface
                 $this->foldedAttributeValues($domElement, self::FOLDED_ATTRIBUTE_NAME),
                 $this->isDangerousAnimatedName(...),
             );
-    }
-
-    /**
-     * @param string $attributeName the value of an attributeName attribute
-     *
-     * @return bool true if animating the attribute could rewrite a link or an event handler
-     */
-    private function isDangerousAnimatedName(string $attributeName): bool
-    {
-        $attributeName = $this->decodeUrlForCheck($attributeName);
-        $separator = mb_strrpos($attributeName, ':');
-        $localName = false === $separator ? $attributeName : mb_substr($attributeName, $separator + 1);
-
-        return str_contains($attributeName, Attribute::Href->value) || $this->isDangerousAttributeName($localName);
-    }
-
-    /**
-     * @param string $name the lowercase local name of an attribute
-     *
-     * @return bool true if the attribute is an event handler or can clobber the DOM of the host page
-     */
-    private function isDangerousAttributeName(string $name): bool
-    {
-        return self::CLOBBERING_ATTRIBUTE === $name || $this->isEventHandlerName($name);
     }
 }

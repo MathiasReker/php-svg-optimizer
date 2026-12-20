@@ -13,6 +13,8 @@ namespace MathiasReker\PhpSvgOptimizer\Pass;
 
 use MathiasReker\PhpSvgOptimizer\Pass\Trait\Dom\ElementTrait;
 use MathiasReker\PhpSvgOptimizer\Pass\Trait\Dom\ScriptingTrait;
+use MathiasReker\PhpSvgOptimizer\Pass\Trait\Security\DangerousAnimationTrait;
+use MathiasReker\PhpSvgOptimizer\Pass\Trait\Security\DangerousStyleTrait;
 use MathiasReker\PhpSvgOptimizer\Svg\Attribute;
 use MathiasReker\PhpSvgOptimizer\Svg\ElementAttributeMap;
 use MathiasReker\PhpSvgOptimizer\Svg\NamespaceUri;
@@ -24,6 +26,8 @@ use MathiasReker\PhpSvgOptimizer\Svg\NamespaceUri;
  */
 final readonly class FixAttributeNames implements PassInterface
 {
+    use DangerousAnimationTrait;
+    use DangerousStyleTrait;
     use ElementTrait;
     use ScriptingTrait;
 
@@ -89,7 +93,8 @@ final readonly class FixAttributeNames implements PassInterface
         $canonicalName = $lookup[$this->normalizeName($domAttr->name)] ?? $domAttr->name;
 
         if ($canonicalName === $domAttr->name
-            || $this->isEventHandlerName($canonicalName)
+            || $this->isDangerousAttributeName($canonicalName)
+            || $this->resurrectsDangerousValue($domAttr->name, $canonicalName, $domAttr->value)
             || !$this->mayRename($domElement, $domAttr)
         ) {
             return '';
@@ -100,6 +105,35 @@ final readonly class FixAttributeNames implements PassInterface
             : $domElement->hasAttributeNS($domAttr->namespaceURI, $canonicalName);
 
         return $exists ? '' : $canonicalName;
+    }
+
+    /**
+     * @param string $name          the attribute name before canonicalization
+     * @param string $canonicalName the canonical name the attribute would be renamed to
+     * @param string $value         the value the attribute carries
+     *
+     * @return bool true if renaming the attribute would move a dangerous value onto a canonical name the sanitizers
+     *              match by its literal name, which a name differing only in case would already have matched
+     */
+    private function resurrectsDangerousValue(string $name, string $canonicalName, string $value): bool
+    {
+        if (mb_strtolower($name) === $canonicalName) {
+            return false;
+        }
+
+        if ($this->isDangerousUrl($value) || $this->containsDangerousUrlFunction($value)) {
+            return true;
+        }
+
+        if (Attribute::AttributeName->value === $canonicalName) {
+            return $this->isDangerousAnimatedName($value);
+        }
+
+        if (Attribute::Values->value === $canonicalName) {
+            return $this->isSmilValuesDangerous($value);
+        }
+
+        return Attribute::Style->value === $canonicalName && $this->isStyleAttributeDangerous($this->decodeUrlForCheck($value));
     }
 
     /**
