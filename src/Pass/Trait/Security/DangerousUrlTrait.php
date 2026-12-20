@@ -34,6 +34,8 @@ trait DangerousUrlTrait
 
     private const string DANGEROUS_URL_REGEX = '~^\s*(?:(?:javascript|livescript|mocha|vbscript|vbs|file|http|https|mailto|ftp|tel|sms|callto|cis|xmpp|blob|jar|mhtml|ms-its|res|view-source|wyciwyg):|data:(?!image/(?:png|gif|jpeg|jpg|webp|avif|svg\+xml);base64,)|[/\\\]{2})~ix';
 
+    private const string SMIL_VALUES_SAFE_DATA_URI_REGEX = '~data:image/(?:png|gif|jpeg|jpg|webp|avif|svg\+xml);base64,.*?(?=;|$)~i';
+
     private const string URL_FUNCTION_REGEX = '/url\(\s*([\'"]?)([^\'")]*)/i';
 
     private const string CSS_ESCAPE_REGEX = '/\\\(?:([0-9a-f]{1,6})|([^\r\n\f]))/i';
@@ -133,5 +135,23 @@ trait DangerousUrlTrait
     {
         return 0 !== preg_match(self::DANGEROUS_URL_REGEX, $this->decodeUrlForCheck($url))
             || 0 !== preg_match(self::DANGEROUS_URL_REGEX, preg_replace(self::URL_IGNORED_CHARS_REGEX, '', $url) ?? self::UNDECODABLE_URL);
+    }
+
+    /**
+     * @param string $value the value of a SMIL animation attribute that holds a semicolon-separated list
+     *
+     * @return bool true if any value in the list uses a dangerous protocol
+     */
+    private function isSmilValuesDangerous(string $value): bool
+    {
+        $value = preg_replace(self::SMIL_VALUES_SAFE_DATA_URI_REGEX, '', $value) ?? $value;
+
+        foreach (explode(';', $value) as $part) {
+            if (0 !== preg_match(self::DANGEROUS_URL_REGEX, $part)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

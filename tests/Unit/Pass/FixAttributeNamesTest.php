@@ -74,6 +74,61 @@ final class FixAttributeNamesTest extends TestCase
             '<svg xmlns="http://www.w3.org/2000/svg" onLoad="f()"><rect ONCLICK="f()" fill="red"/></svg>',
         ];
 
+        yield 'Keeps a dangerous link value under a mangled name instead of resurrecting href' => [
+            '<svg xmlns="http://www.w3.org/2000/svg"><a hr-ef="javascript:alert(1)"/></svg>',
+            '<svg xmlns="http://www.w3.org/2000/svg"><a hr-ef="javascript:alert(1)"/></svg>',
+        ];
+
+        yield 'Keeps a dangerous url() value under a mangled name instead of resurrecting clip-path' => [
+            '<svg xmlns="http://www.w3.org/2000/svg"><rect cl-ip-path="url(javascript:alert(1))"/></svg>',
+            '<svg xmlns="http://www.w3.org/2000/svg"><rect cl-ip-path="url(javascript:alert(1))"/></svg>',
+        ];
+
+        yield 'Renames a mangled link name when the value is a safe reference' => [
+            '<svg xmlns="http://www.w3.org/2000/svg"><a hr-ef="#target"/></svg>',
+            '<svg xmlns="http://www.w3.org/2000/svg"><a href="#target"/></svg>',
+        ];
+
+        yield 'Keeps a dangerous style under a mangled name instead of resurrecting style' => [
+            '<svg xmlns="http://www.w3.org/2000/svg"><rect st-yle="width:expression(alert(1))"/></svg>',
+            '<svg xmlns="http://www.w3.org/2000/svg"><rect st-yle="width:expression(alert(1))"/></svg>',
+        ];
+
+        yield 'Renames a link name differing only in case even when its value is an external url' => [
+            '<svg xmlns="http://www.w3.org/2000/svg"><a HREF="https://example.com/page"/></svg>',
+            '<svg xmlns="http://www.w3.org/2000/svg"><a href="https://example.com/page"/></svg>',
+        ];
+
+        yield 'Renames a url-valued name differing only in case even when its value is an external url' => [
+            '<svg xmlns="http://www.w3.org/2000/svg"><rect FILL="url(https://example.com/p.svg#g)"/></svg>',
+            '<svg xmlns="http://www.w3.org/2000/svg"><rect fill="url(https://example.com/p.svg#g)"/></svg>',
+        ];
+
+        yield 'Keeps a dangerous animation value list under a mangled name instead of resurrecting values' => [
+            '<svg xmlns="http://www.w3.org/2000/svg"><animate attribute-name="href" val-ues="#x;javascript:alert(1)"/></svg>',
+            '<svg xmlns="http://www.w3.org/2000/svg"><animate attribute-name="href" val-ues="#x;javascript:alert(1)"/></svg>',
+        ];
+
+        yield 'Keeps a mangled animation target under its mangled name instead of resurrecting an href animation' => [
+            '<svg xmlns="http://www.w3.org/2000/svg"><animate attribute-name="href" values="#x;#y"/></svg>',
+            '<svg xmlns="http://www.w3.org/2000/svg"><animate attribute-name="href" values="#x;#y"/></svg>',
+        ];
+
+        yield 'Keeps a mangled event handler animation target under its mangled name, leaving its value list inert' => [
+            '<svg xmlns="http://www.w3.org/2000/svg"><animate attribute-name="onclick" val-ues="alert(1)"/></svg>',
+            '<svg xmlns="http://www.w3.org/2000/svg"><animate attribute-name="onclick" values="alert(1)"/></svg>',
+        ];
+
+        yield 'Keeps a mangled clobbering name attribute instead of resurrecting name' => [
+            '<svg xmlns="http://www.w3.org/2000/svg"><rect na-me="x"/></svg>',
+            '<svg xmlns="http://www.w3.org/2000/svg"><rect na-me="x"/></svg>',
+        ];
+
+        yield 'Renames a mangled animation value list when every value in it is safe' => [
+            '<svg xmlns="http://www.w3.org/2000/svg"><animate attribute-name="fill" val-ues="red;blue"/></svg>',
+            '<svg xmlns="http://www.w3.org/2000/svg"><animate attributeName="fill" values="red;blue"/></svg>',
+        ];
+
         yield 'Keeps a misspelled attribute when the canonical attribute exists' => [
             '<svg xmlns="http://www.w3.org/2000/svg"><rect fill-opacity="1" fillOpacity="0.1"/><rect fillOpacity="0.1" fill-opacity="1"/></svg>',
             '<svg xmlns="http://www.w3.org/2000/svg"><rect fill-opacity="1" fillOpacity="0.1"/><rect fillOpacity="0.1" fill-opacity="1"/></svg>',

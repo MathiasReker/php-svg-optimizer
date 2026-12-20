@@ -15,7 +15,7 @@ use MathiasReker\PhpSvgOptimizer\Pass\Trait\Css\StyleElementTrait;
 use MathiasReker\PhpSvgOptimizer\Pass\Trait\Css\TokenizerTrait;
 use MathiasReker\PhpSvgOptimizer\Pass\Trait\Dom\AsciiCaseTrait;
 use MathiasReker\PhpSvgOptimizer\Pass\Trait\Dom\ElementTrait;
-use MathiasReker\PhpSvgOptimizer\Pass\Trait\Security\DangerousUrlTrait;
+use MathiasReker\PhpSvgOptimizer\Pass\Trait\Security\DangerousStyleTrait;
 use MathiasReker\PhpSvgOptimizer\Pass\Trait\Security\UnsafeAttributeTrait;
 use MathiasReker\PhpSvgOptimizer\Svg\Attribute;
 use MathiasReker\PhpSvgOptimizer\Svg\Element;
@@ -28,19 +28,13 @@ use MathiasReker\PhpSvgOptimizer\Svg\Element;
 final readonly class RemoveUnsafeStyles implements PassInterface
 {
     use AsciiCaseTrait;
-    use DangerousUrlTrait;
+    use DangerousStyleTrait;
     use ElementTrait;
     use StyleElementTrait;
     use TokenizerTrait;
     use UnsafeAttributeTrait;
 
-    private const string CSS_IMAGE_SET_REGEX = '/image-set\s*\((?:[^()]++|\([^()]*+\)?)*+/i';
-
-    private const string CSS_QUOTED_STRING_REGEX = '/([\'"])(.*?)\1/s';
-
     private const string DANGEROUS_STYLE_CONTENT_REGEX = '/<\s*(script|iframe|object|textarea|embed|link|svg)/i';
-
-    private const string DANGEROUS_STYLE_REGEX = '/@import|expression|(?<![\w-])behavior\s*:|-o-link|-moz-binding|javascript:/i';
 
     private const string STATEMENT_END = ';';
 
@@ -108,26 +102,6 @@ final readonly class RemoveUnsafeStyles implements PassInterface
         }
 
         return $this->isStyleAttributeDangerous($this->decodeUrlForCheck($text));
-    }
-
-    /**
-     * @param string $value the normalized style attribute value
-     *
-     * @return bool true if the value is dangerous, false otherwise
-     */
-    private function isStyleAttributeDangerous(string $value): bool
-    {
-        if (0 !== preg_match(self::DANGEROUS_STYLE_REGEX, $value)) {
-            return true;
-        }
-
-        if ($this->containsDangerousUrlFunction($value)) {
-            return true;
-        }
-
-        return false === preg_match_all(self::CSS_IMAGE_SET_REGEX, $value, $imageSets)
-            || false === preg_match_all(self::CSS_QUOTED_STRING_REGEX, implode(' ', $imageSets[0]), $imageSetUrls)
-            || $this->containsDangerousUrl($imageSetUrls[2]);
     }
 
     /**

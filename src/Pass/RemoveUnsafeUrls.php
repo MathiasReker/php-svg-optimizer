@@ -48,8 +48,6 @@ final readonly class RemoveUnsafeUrls implements PassInterface
 
     private const string DATA_URI_REGEX = '/^\s*data:/i';
 
-    private const string SMIL_VALUES_SAFE_DATA_URI_REGEX = '~data:image/(?:png|gif|jpeg|jpg|webp|avif|svg\+xml);base64,.*?(?=;|$)~i';
-
     /**
      * @param \DOMDocument $domDocument the DOM document to sanitize
      */
@@ -120,24 +118,6 @@ final readonly class RemoveUnsafeUrls implements PassInterface
         return (Attribute::Values->value === $name && $this->isSmilValuesDangerous($value))
             || (\in_array($name, Attribute::urlValuedNames(), true) && $this->isUrlAttributeValueDangerous($value))
             || (Attribute::Srcset->value === $name && $this->isSrcsetDangerous($value));
-    }
-
-    /**
-     * @param string $value the attribute value
-     *
-     * @return bool true if a dangerous protocol is found
-     */
-    private function isSmilValuesDangerous(string $value): bool
-    {
-        $value = preg_replace(self::SMIL_VALUES_SAFE_DATA_URI_REGEX, '', $value) ?? $value;
-
-        foreach (explode(';', $value) as $part) {
-            if (0 !== preg_match(self::DANGEROUS_URL_REGEX, $part)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**
