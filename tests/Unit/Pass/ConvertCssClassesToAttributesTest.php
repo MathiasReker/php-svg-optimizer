@@ -897,6 +897,26 @@ final class ConvertCssClassesToAttributesTest extends TestCase
     }
 
     /**
+     * Many rules selecting the same many elements would otherwise cost work proportional to their product; the
+     * conversion is skipped instead, leaving the classes and the style sheet in place.
+     *
+     * @throws InvalidSvgException
+     */
+    #[Test]
+    public function doesNotConvertMoreRuleElementPairsThanTheBudget(): void
+    {
+        $css = implode('', array_fill(0, 3_000, '.a{fill:red}'));
+        $elements = implode('', array_fill(0, 3_000, '<rect class="a"/>'));
+        $input = '<svg xmlns="http://www.w3.org/2000/svg"><style>' . $css . '</style>' . $elements . '</svg>';
+        $pipeline = new Pipeline([new ConvertCssClassesToAttributes()]);
+
+        $content = $pipeline->run($input);
+
+        self::assertStringContainsString('class="a"', $content);
+        self::assertStringNotContainsString('fill="red"', $content);
+    }
+
+    /**
      * @throws InvalidSvgException
      */
     private function secondsToConvert(int $rules): float

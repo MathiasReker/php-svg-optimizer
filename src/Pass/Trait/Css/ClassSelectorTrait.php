@@ -115,12 +115,12 @@ trait ClassSelectorTrait
         $values = [];
         $conflicting = [];
 
-        foreach ($this->declaredValues($rules, $classMap) as [$element, $property, $value]) {
-            if (($values[$element][$property] ?? $value) !== $value) {
+        foreach ($this->declaredValues($rules, $classMap) as [$elementId, $property, $value]) {
+            if (($values[$elementId][$property] ?? $value) !== $value) {
                 $conflicting[$property] = true;
             }
 
-            $values[$element][$property] = $value;
+            $values[$elementId][$property] = $value;
         }
 
         return $conflicting;
@@ -130,25 +130,20 @@ trait ClassSelectorTrait
      * @param list<array<int, string>>         $rules    plain rules, with the selector list and the declaration block
      * @param array<string, list<\DOMElement>> $classMap the elements by class
      *
-     * @return list<array{int, string, string}> each declaration of a rule for each element the rule selects, as the
-     *                                          object id of the element, the lowercase property and the value
+     * @return \Generator<array{int, string, string}> each declaration of a rule for each element the rule selects, as
+     *                                                the object id of the element, the lowercase property and the value
      */
-    private function declaredValues(array $rules, array $classMap): array
+    private function declaredValues(array $rules, array $classMap): \Generator
     {
-        $declared = [];
-
         foreach ($rules as $rule) {
             $declarations = $this->parseDeclarations($rule[2]);
 
             foreach ($this->elementsWithClassSelectors($rule[1], $classMap) as $element) {
                 foreach ($declarations as [$property, $value]) {
-                    $property = $this->asciiLowercase($property);
-                    $declared[] = [spl_object_id($element), $property, $value];
+                    yield [spl_object_id($element), $this->asciiLowercase($property), $value];
                 }
             }
         }
-
-        return $declared;
     }
 
     /**
