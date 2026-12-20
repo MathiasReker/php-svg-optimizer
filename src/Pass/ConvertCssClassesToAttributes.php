@@ -42,6 +42,8 @@ final readonly class ConvertCssClassesToAttributes implements PassInterface
 
     private const array ALL_MEDIA = ['', 'all'];
 
+    private const int MAX_CONVERSION_PAIRS = 1_000_000;
+
     /**
      * @param \DOMDocument $domDocument the DOM document to optimize
      */
@@ -58,6 +60,11 @@ final readonly class ConvertCssClassesToAttributes implements PassInterface
 
         $classMap = $this->buildClassElementMap($domDocument);
         $styleElements = $this->filterStyleElements($domNodeList, $this->isConvertibleStyleElement(...));
+
+        if ($this->exceedsConversionBudget($styleElements, $classMap)) {
+            return;
+        }
+
         $blockedProperties = $this->blockedProperties($styleElements, $classMap, $otherCss);
         $convertedClasses = [];
 
@@ -86,6 +93,54 @@ final readonly class ConvertCssClassesToAttributes implements PassInterface
         } else {
             $domElement->remove();
         }
+    }
+
+    /**
+     * @param list<\DOMElement>                $styleElements the convertible style elements
+     * @param array<string, list<\DOMElement>> $classMap      the class-to-element map
+     *
+     * @return bool true if the class rules would be weighed against more than MAX_CONVERSION_PAIRS elements in total,
+     *              so the conversion is skipped to keep the work proportional to the document
+     */
+    private function exceedsConversionBudget(array $styleElements, array $classMap): bool
+    {
+        $pairs = array_sum(array_map(
+            fn (\DOMElement $styleElement): int => $this->ruleElementPairs($styleElement->textContent, $classMap),
+            $styleElements,
+        ));
+
+        return $pairs > self::MAX_CONVERSION_PAIRS;
+    }
+
+    /**
+     * @param string                           $css      the CSS of a convertible style element
+     * @param array<string, list<\DOMElement>> $classMap the class-to-element map
+     *
+     * @return int the number of elements the class rules of the style sheet select in total, counting repeats, which
+     *             bounds the work the conversion would do
+     */
+    private function ruleElementPairs(string $css, array $classMap): int
+    {
+        preg_match_all(self::CSS_PLAIN_RULE_REGEX, $css, $matches, \PREG_SET_ORDER);
+
+        return array_sum(array_map(
+            fn (array $match): int => $this->selectedElementCount($match[1], $classMap),
+            $matches,
+        ));
+    }
+
+    /**
+     * @param string                           $selectors a selector list
+     * @param array<string, list<\DOMElement>> $classMap  the class-to-element map
+     *
+     * @return int the number of elements the selector list's class selectors select in total, counting repeats
+     */
+    private function selectedElementCount(string $selectors, array $classMap): int
+    {
+        return array_sum(array_map(
+            static fn (string $class): int => \count($classMap[$class] ?? []),
+            $this->classSelectorList($selectors),
+        ));
     }
 
     /**
