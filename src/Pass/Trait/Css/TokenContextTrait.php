@@ -137,38 +137,59 @@ trait TokenContextTrait
     }
 
     /**
-     * @param list<array{string, string}> $tokens   the compacted tokens
-     * @param list<string>                $contexts the innermost open bracket before each token
-     * @param int                         $index    the position of a token
+     * @param list<array{string, string}> $tokens          the compacted tokens
+     * @param list<string>                $contexts        the innermost open bracket before each token
+     * @param list<bool>                  $endsDeclaration whether the colon at each position ends a declaration, from
+     *                                                     declarationColonEnds()
+     * @param int                         $index           the position of a token
      *
      * @return bool true if the token is the colon of a declaration or of a query in a conditional at-rule
      */
-    private function isDeclarationColon(array $tokens, array $contexts, int $index): bool
+    private function isDeclarationColon(array $tokens, array $contexts, array $endsDeclaration, int $index): bool
     {
         if (self::COLON !== ($tokens[$index][1] ?? '')) {
             return false;
         }
 
         return self::QUERY_GROUP === $contexts[$index]
-            || (self::BLOCK_START === $contexts[$index] && $this->endsAsDeclaration($tokens, $index));
+            || (self::BLOCK_START === $contexts[$index] && ($endsDeclaration[$index] ?? false));
     }
 
     /**
      * @param list<array{string, string}> $tokens the compacted tokens
-     * @param int                         $index  the position of a colon inside a block
      *
-     * @return bool true if the colon is followed by the end of a declaration rather than by a block
+     * @return list<bool> true at each position whose colon ends a declaration, with its value closed by `;` or the
+     *                    block's `}`, rather than introducing a nested block closed by `{`
      */
-    private function endsAsDeclaration(array $tokens, int $index): bool
+    private function declarationColonEnds(array $tokens): array
     {
+        $count = \count($tokens);
+        $depthBefore = [];
         $depth = 0;
-        $position = $index;
 
-        while (\array_key_exists($position, $tokens) && (0 !== $depth || !\in_array($tokens[$position][1], self::STATEMENT_ENDS, true))) {
-            $depth += $this->bracketDepthChange($tokens[$position]);
-            ++$position;
+        foreach ($tokens as $index => $token) {
+            $depthBefore[$index] = $depth;
+            $depth += $this->bracketDepthChange($token);
         }
 
-        return self::BLOCK_START !== ($tokens[$position][1] ?? '');
+        $ends = array_fill(0, $count, true);
+        $nextEndAtDepth = [];
+
+        for ($index = $count - 1; $index >= 0; --$index) {
+            $tokenDepth = $depthBefore[$index];
+            $ends[$index] = self::BLOCK_START !== ($nextEndAtDepth[$tokenDepth] ?? null);
+
+            $text = $tokens[$index][1];
+
+            if (self::BLOCK_START === $text) {
+                unset($nextEndAtDepth[$tokenDepth + 1]);
+            }
+
+            if (\in_array($text, self::STATEMENT_ENDS, true)) {
+                $nextEndAtDepth[$tokenDepth] = $text;
+            }
+        }
+
+        return array_values($ends);
     }
 }

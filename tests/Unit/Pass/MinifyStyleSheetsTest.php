@@ -535,4 +535,21 @@ final class MinifyStyleSheetsTest extends TestCase
             2_500,
         );
     }
+
+    #[Test]
+    public function minifiesABlockOfManyColonsInLinearTime(): void
+    {
+        self::assertLinearTime(
+            static function (int $size): \DOMDocument {
+                $domDocument = new \DOMDocument();
+                $domDocument->loadXML('<svg xmlns="http://www.w3.org/2000/svg"><style>a{' . str_repeat('x : ', $size) . 'x}</style></svg>');
+
+                return $domDocument;
+            },
+            static function (\DOMDocument $domDocument): void {
+                (new MinifyStyleSheets())->apply($domDocument);
+            },
+            2_500,
+        );
+    }
 }

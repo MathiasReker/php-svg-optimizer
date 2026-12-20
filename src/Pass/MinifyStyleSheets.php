@@ -75,11 +75,12 @@ final readonly class MinifyStyleSheets implements PassInterface
 
         $tokens = $this->compactTokens($tokens);
         $contexts = $this->bracketContexts($tokens);
+        $endsDeclaration = $this->declarationColonEnds($tokens);
         $output = '';
 
         foreach ($tokens as $index => [$type, $text]) {
             $droppable = self::TOKEN_WHITESPACE === $type
-                ? $this->isDroppableSeparator($tokens, $contexts, $index, $output)
+                ? $this->isDroppableSeparator($tokens, $contexts, $endsDeclaration, $index, $output)
                 : $this->isRedundantSemicolon($tokens, $contexts, $index);
 
             if (!$droppable) {
@@ -126,14 +127,15 @@ final readonly class MinifyStyleSheets implements PassInterface
     }
 
     /**
-     * @param list<array{string, string}> $tokens   the compacted tokens
-     * @param list<string>                $contexts the innermost open bracket before each token
-     * @param int                         $index    the position of a separator
-     * @param string                      $output   the minified style sheet so far
+     * @param list<array{string, string}> $tokens          the compacted tokens
+     * @param list<string>                $contexts        the innermost open bracket before each token
+     * @param list<bool>                  $endsDeclaration whether the colon at each position ends a declaration
+     * @param int                         $index           the position of a separator
+     * @param string                      $output          the minified style sheet so far
      *
      * @return bool true if the separator can be removed without changing the meaning of the style sheet
      */
-    private function isDroppableSeparator(array $tokens, array $contexts, int $index, string $output): bool
+    private function isDroppableSeparator(array $tokens, array $contexts, array $endsDeclaration, int $index, string $output): bool
     {
         $next = $tokens[$index + 1];
 
@@ -141,11 +143,11 @@ final readonly class MinifyStyleSheets implements PassInterface
             return true;
         }
 
-        if ($this->isDeclarationColon($tokens, $contexts, $index - 1)) {
+        if ($this->isDeclarationColon($tokens, $contexts, $endsDeclaration, $index - 1)) {
             return !\in_array($next[1], self::DECLARATION_ENDS, true);
         }
 
-        if ($this->isDeclarationColon($tokens, $contexts, $index + 1)) {
+        if ($this->isDeclarationColon($tokens, $contexts, $endsDeclaration, $index + 1)) {
             return true;
         }
 
