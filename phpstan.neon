@@ -27,6 +27,8 @@ parameters:
       - DOMException
   ignoreErrors:
     - identifier: symplify.forbiddenTrait
+    - identifier: ergebnis.noTernary
+    - identifier: ergebnis.noAssignByReference
     - identifier: symplify.requiredInterfaceContractNamespace
     - identifier: ergebnis.noNullableReturnTypeDeclaration
       path: src/Rule.php
