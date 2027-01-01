@@ -62,6 +62,11 @@ parameters:
     ignore_built_in_classes: true
     show_rule_names: true
 services:
+  - class: Odan\PHPStan\Rules\CyclomaticComplexityRule
+    arguments:
+      maxComplexity: 10
+    tags:
+      - phpstan.rules.rule
   - class: MathiasReker\PhpSvgOptimizer\Tests\Architecture\LayerTest
     tags:
       - phpat.test
